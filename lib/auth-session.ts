@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
+import { ensureSchema, getSql, isDatabaseConfigured } from "./db";
 import {
   ConnectedAccount,
   OAuthAppConfig,
@@ -7,6 +8,7 @@ import {
   PlatformId,
 } from "./types";
 
+const SESSION_ID_COOKIE = "sp_sid_v1";
 const TOKENS_COOKIE = "sp_social_tokens_v1";
 const APPS_COOKIE = "sp_oauth_apps_v1";
 const OAUTH_STATE_COOKIE = "sp_oauth_state_v1";
@@ -89,26 +91,119 @@ function cookieOptions(maxAgeSeconds: number) {
   };
 }
 
+export async function getSessionId(): Promise<string | null> {
+  const store = await cookies();
+  return store.get(SESSION_ID_COOKIE)?.value ?? null;
+}
+
+export async function getOrCreateSessionId(): Promise<string> {
+  const store = await cookies();
+  const existing = store.get(SESSION_ID_COOKIE)?.value;
+  if (existing) return existing;
+  const created = crypto.randomBytes(24).toString("base64url");
+  store.set(SESSION_ID_COOKIE, created, cookieOptions(60 * 60 * 24 * 30));
+  return created;
+}
+
 export async function getStoredTokens(): Promise<StoredTokensMap> {
   const store = await cookies();
-  return decryptJson<StoredTokensMap>(store.get(TOKENS_COOKIE)?.value) ?? {};
+  const cookieTokens =
+    decryptJson<StoredTokensMap>(store.get(TOKENS_COOKIE)?.value) ?? {};
+
+  if (!isDatabaseConfigured()) {
+    return cookieTokens;
+  }
+
+  const sessionId = store.get(SESSION_ID_COOKIE)?.value;
+  if (!sessionId) {
+    return cookieTokens;
+  }
+
+  try {
+    await ensureSchema();
+    const sql = getSql();
+    const rows = (await sql`
+      SELECT platform, encrypted_payload
+      FROM social_sessions
+      WHERE session_id = ${sessionId}
+    `) as Array<{ platform: PlatformId; encrypted_payload: string }>;
+
+    const dbTokens: StoredTokensMap = { ...cookieTokens };
+    for (const row of rows) {
+      const parsed = decryptJson<StoredPlatformToken>(row.encrypted_payload);
+      if (parsed) {
+        dbTokens[row.platform] = parsed;
+      }
+    }
+    return dbTokens;
+  } catch {
+    return cookieTokens;
+  }
 }
 
 export async function setStoredToken(token: StoredPlatformToken): Promise<void> {
   const store = await cookies();
-  const current = await getStoredTokens();
+  const sessionId = await getOrCreateSessionId();
+
+  if (isDatabaseConfigured()) {
+    try {
+      await ensureSchema();
+      const sql = getSql();
+      const encrypted = encryptJson(token);
+      await sql`
+        INSERT INTO social_sessions (session_id, platform, encrypted_payload, updated_at)
+        VALUES (${sessionId}, ${token.platform}, ${encrypted}, NOW())
+        ON CONFLICT (session_id, platform)
+        DO UPDATE SET
+          encrypted_payload = EXCLUDED.encrypted_payload,
+          updated_at = NOW()
+      `;
+      return;
+    } catch {
+      // Fall back to cookie storage if DB is temporarily unreachable
+    }
+  }
+
+  const current =
+    decryptJson<StoredTokensMap>(store.get(TOKENS_COOKIE)?.value) ?? {};
   current[token.platform] = token;
-  store.set(TOKENS_COOKIE, encryptJson(current), cookieOptions(60 * 60 * 24 * 30));
+  store.set(
+    TOKENS_COOKIE,
+    encryptJson(current),
+    cookieOptions(60 * 60 * 24 * 30)
+  );
 }
 
 export async function removeStoredToken(platform: PlatformId): Promise<void> {
   const store = await cookies();
-  const current = await getStoredTokens();
-  delete current[platform];
-  if (Object.keys(current).length === 0) {
-    store.delete(TOKENS_COOKIE);
-  } else {
-    store.set(TOKENS_COOKIE, encryptJson(current), cookieOptions(60 * 60 * 24 * 30));
+  const sessionId = store.get(SESSION_ID_COOKIE)?.value;
+
+  if (isDatabaseConfigured() && sessionId) {
+    try {
+      await ensureSchema();
+      const sql = getSql();
+      await sql`
+        DELETE FROM social_sessions
+        WHERE session_id = ${sessionId} AND platform = ${platform}
+      `;
+    } catch {
+      // Continue to clean cookie fallback too
+    }
+  }
+
+  const current =
+    decryptJson<StoredTokensMap>(store.get(TOKENS_COOKIE)?.value) ?? {};
+  if (platform in current) {
+    delete current[platform];
+    if (Object.keys(current).length === 0) {
+      store.delete(TOKENS_COOKIE);
+    } else {
+      store.set(
+        TOKENS_COOKIE,
+        encryptJson(current),
+        cookieOptions(60 * 60 * 24 * 30)
+      );
+    }
   }
 }
 
@@ -127,6 +222,8 @@ export async function getEffectiveOAuthApps(): Promise<OAuthAppConfig> {
   return {
     metaAppId: process.env.META_APP_ID || saved.metaAppId || undefined,
     metaAppSecret: process.env.META_APP_SECRET || saved.metaAppSecret || undefined,
+    metaConfigId:
+      process.env.META_LOGIN_CONFIG_ID || saved.metaConfigId || undefined,
     instagramAppId:
       process.env.INSTAGRAM_APP_ID || saved.instagramAppId || undefined,
     instagramAppSecret:
@@ -167,8 +264,9 @@ export async function setPendingMetaPages(
 export async function getPendingMetaPages(): Promise<StoredMetaPageWithToken[]> {
   const store = await cookies();
   return (
-    decryptJson<StoredMetaPageWithToken[]>(store.get(META_PENDING_COOKIE)?.value) ??
-    []
+    decryptJson<StoredMetaPageWithToken[]>(
+      store.get(META_PENDING_COOKIE)?.value
+    ) ?? []
   );
 }
 

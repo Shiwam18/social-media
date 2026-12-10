@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OneClick Social Studio | Multi-Platform AI & Manual Publisher",
+  title: "Onepost | Multi-Platform Social Publisher",
   description:
-    "Create and publish posts in one click across Instagram, Facebook, and X using AI Mode or Manual Mode.",
+    "Describe it once. Onepost writes the caption, generates visuals, and publishes live to Instagram, Facebook, and X.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

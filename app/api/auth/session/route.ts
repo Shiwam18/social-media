@@ -37,6 +37,7 @@ export async function GET() {
     oauthAppSaved: {
       metaAppId: savedApps.metaAppId ?? "",
       hasMetaAppSecret: Boolean(savedApps.metaAppSecret),
+      metaConfigId: savedApps.metaConfigId ?? "",
       instagramAppId: savedApps.instagramAppId ?? "",
       hasInstagramAppSecret: Boolean(savedApps.instagramAppSecret),
       twitterClientId: savedApps.twitterClientId ?? "",
@@ -75,6 +76,7 @@ export async function POST(request: NextRequest) {
         metaAppId: body.oauthApps?.metaAppId?.trim() || undefined,
         metaAppSecret:
           body.oauthApps?.metaAppSecret?.trim() || existing.metaAppSecret,
+        metaConfigId: body.oauthApps?.metaConfigId?.trim() || undefined,
         instagramAppId: body.oauthApps?.instagramAppId?.trim() || undefined,
         instagramAppSecret:
           body.oauthApps?.instagramAppSecret?.trim() ||

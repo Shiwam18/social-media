@@ -6,7 +6,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  const media = getTempMedia(id);
+  const media = await getTempMedia(id);
   if (!media) {
     return NextResponse.json({ error: "Media not found or expired." }, { status: 404 });
   }
@@ -14,7 +14,7 @@ export async function GET(
     status: 200,
     headers: {
       "Content-Type": media.mime,
-      "Cache-Control": "no-store",
+      "Cache-Control": "public, max-age=300",
     },
   });
 }

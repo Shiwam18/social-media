@@ -33,20 +33,31 @@ export async function GET(request: NextRequest) {
   });
 
   const redirectUri = `${origin}/api/auth/meta/callback`;
-  const scopes = [
-    "pages_show_list",
-    "pages_read_engagement",
-    "pages_manage_posts",
-    "instagram_basic",
-    "instagram_content_publish",
-  ].join(",");
-
   const authUrl = new URL("https://www.facebook.com/v21.0/dialog/oauth");
   authUrl.searchParams.set("client_id", apps.metaAppId);
   authUrl.searchParams.set("redirect_uri", redirectUri);
   authUrl.searchParams.set("state", state);
-  authUrl.searchParams.set("scope", scopes);
   authUrl.searchParams.set("response_type", "code");
+
+  if (apps.metaConfigId) {
+    // Facebook Login for Business uses a Configuration ID instead of raw scopes
+    authUrl.searchParams.set("config_id", apps.metaConfigId);
+    authUrl.searchParams.set("override_default_response_type", "true");
+  } else {
+    const scopes =
+      target === "instagram"
+        ? ["pages_show_list", "instagram_basic", "instagram_content_publish"]
+        : target === "facebook"
+          ? ["pages_show_list", "pages_read_engagement", "pages_manage_posts"]
+          : [
+              "pages_show_list",
+              "pages_read_engagement",
+              "pages_manage_posts",
+              "instagram_basic",
+              "instagram_content_publish",
+            ];
+    authUrl.searchParams.set("scope", scopes.join(","));
+  }
 
   return NextResponse.redirect(authUrl.toString());
 }

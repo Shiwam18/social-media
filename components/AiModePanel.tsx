@@ -12,17 +12,18 @@ import {
   SocialPublishResult,
 } from "@/lib/types";
 import {
+  CheckIcon,
   EyeIcon,
   PlatformBadgeIcon,
+  PlatformMonogramBadge,
   SendIcon,
-  SparklesIcon,
   TrashIcon,
 } from "./PlatformIcons";
 
 const PLATFORMS: PlatformId[] = ["instagram", "facebook", "twitter"];
 
 const TONES = [
-  { id: "inspiring", label: "Inspiring" },
+  { id: "inspiring", label: "Friendly" },
   { id: "bold", label: "Bold & High-Energy" },
   { id: "minimal", label: "Minimal & Editorial" },
   { id: "playful", label: "Playful" },
@@ -30,9 +31,9 @@ const TONES = [
 ];
 
 const STARTER_PROMPTS = [
+  "Announce our new coffee blend, available this Friday. Warm and short.",
   "Launching our AI-powered workflow app that saves creators 10 hours every week",
-  "Weekend coffee drop: single-origin Ethiopian roast now available online and in-store",
-  "Behind the scenes of our new minimalist workspace setup for remote product teams",
+  "Behind the scenes of our new minimalist workspace setup for remote teams",
 ];
 
 interface AiModePanelProps {
@@ -160,8 +161,8 @@ export function AiModePanel({
     if (missingAuth.length > 0) {
       setError(
         `Please log in to ${missingAuth
-          .map((p) => PLATFORM_CONFIG[p].name)
-          .join(", ")} in the Account Login Pane before posting.`
+          .map((p) => (p === "twitter" ? "X" : PLATFORM_CONFIG[p].name))
+          .join(", ")} in Connected accounts before posting.`
       );
       setShowFinalPreview(false);
       onRequireLogin();
@@ -192,46 +193,44 @@ export function AiModePanel({
 
   return (
     <div className="space-y-6">
-      {/* Prompt Composer */}
+      {/* Hero Heading matching screenshot */}
+      <div className="space-y-1.5">
+        <h1 className="text-3xl sm:text-[32px] font-bold tracking-tight text-[#141413]">
+          What do you want to post?
+        </h1>
+        <p className="text-sm text-[#64625D]">
+          Describe it once. Onepost writes the caption and generates an image sized for each account.
+        </p>
+      </div>
+
+      {/* Main Composer Card */}
       <form
         onSubmit={handleGenerate}
-        className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-5"
+        className="rounded-2xl border border-[#E6E2D8] bg-white p-6 sm:p-7 space-y-6 shadow-[0_1px_3px_rgba(20,20,19,0.04)]"
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-3 py-1 text-xs font-medium text-indigo-300 mb-2">
-              <SparklesIcon className="w-3.5 h-3.5" />
-              Multi-Model AI Campaign Generator
-            </div>
-            <h2 className="text-lg font-semibold text-zinc-100">
-              Describe your post idea once
-            </h2>
-            <p className="text-xs text-zinc-400">
-              Multiple AI models generate platform-specific image dimensions and tailored copy for Instagram, Facebook, and X.
-            </p>
-          </div>
-        </div>
-
         <div className="space-y-2">
-          <label htmlFor="ai-prompt" className="block text-xs font-medium text-zinc-300">
-            What do you want to post about?
+          <label
+            htmlFor="ai-prompt"
+            className="block text-xs font-semibold text-[#141413]"
+          >
+            What should the post say?
           </label>
           <textarea
             id="ai-prompt"
-            rows={3}
+            rows={4}
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
-            placeholder="e.g., Launching our summer creator toolkit with 40% early-bird access for designers and founders..."
-            className="w-full rounded-xl border border-zinc-800 bg-zinc-950/90 px-4 py-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-indigo-500 focus:outline-none"
+            placeholder="e.g. Announce our new coffee blend, available this Friday. Warm and short."
+            className="w-full rounded-xl border border-[#DCD7CC] bg-white px-4 py-3 text-sm text-[#141413] placeholder:text-[#9E9A90] focus:border-[#6D08DF] focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="text-[11px] text-zinc-500">Try:</span>
+            <span className="text-[11px] text-[#8E8A80]">Try:</span>
             {STARTER_PROMPTS.map((sample) => (
               <button
                 key={sample}
                 type="button"
                 onClick={() => setPrompt(sample)}
-                className="rounded-full border border-zinc-800 bg-zinc-950 px-2.5 py-1 text-[11px] text-zinc-400 hover:border-zinc-700 hover:text-zinc-200 transition"
+                className="rounded-full border border-[#E6E2D8] bg-[#FAF9F6] px-2.5 py-1 text-[11px] text-[#64625D] hover:border-[#6D08DF]/40 hover:text-[#141413] transition"
               >
                 {sample.slice(0, 44)}…
               </button>
@@ -239,51 +238,114 @@ export function AiModePanel({
           </div>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="space-y-2">
-            <span className="block text-xs font-medium text-zinc-300">
-              Target Accounts & AI Image Dimensions
+        {/* Post to */}
+        <div className="space-y-2.5">
+          <span className="block text-xs font-semibold text-[#141413]">
+            Post to
+          </span>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {PLATFORMS.map((p) => {
+              const meta = PLATFORM_CONFIG[p];
+              const active = selectedPlatforms.includes(p);
+              const acct = connectedAccounts?.[p];
+              const aspectShort = meta.aspectLabel.split(" ")[0];
+              const displayName = p === "twitter" ? "X" : meta.name;
+
+              return (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => togglePlatform(p)}
+                  className={`flex items-center justify-between gap-2.5 rounded-xl border-[1.5px] px-3.5 py-3 text-left transition ${
+                    active
+                      ? "border-[#6D08DF] bg-[#FAF7FF]"
+                      : "border-[#E6E2D8] bg-[#FAF9F6] hover:border-[#CFC9BC]"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <PlatformMonogramBadge platform={p} className="w-8 h-8" />
+                    <div className="min-w-0">
+                      <div className="text-xs font-semibold text-[#141413] truncate">
+                        {displayName}
+                      </div>
+                      <div className="text-[11px] text-[#64625D] truncate">
+                        {aspectShort} · {meta.width} × {meta.height}
+                      </div>
+                      {acct?.connected && (
+                        <div className="text-[10px] font-medium text-emerald-700 truncate">
+                          {acct.username ? `@${acct.username}` : acct.displayName}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  <span
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full transition ${
+                      active
+                        ? "bg-[#6D08DF] text-white"
+                        : "border border-[#CFC9BC] bg-white text-transparent"
+                    }`}
+                  >
+                    <CheckIcon className="w-3 h-3" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Tone + Models Row */}
+        <div className="grid gap-4 sm:grid-cols-[1fr_220px] items-end">
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-[#141413]">
+              Platform image styles
             </span>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div className="flex flex-wrap gap-2">
               {PLATFORMS.map((p) => {
-                const meta = PLATFORM_CONFIG[p];
                 const active = selectedPlatforms.includes(p);
+                const meta = PLATFORM_CONFIG[p];
                 return (
                   <button
                     key={p}
                     type="button"
                     onClick={() => togglePlatform(p)}
-                    className={`flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
                       active
-                        ? "border-indigo-500/60 bg-indigo-500/10 text-zinc-100"
-                        : "border-zinc-800 bg-zinc-950/60 text-zinc-500 hover:border-zinc-700"
+                        ? "border-[#6D08DF] bg-[#FAF7FF] text-[#141413]"
+                        : "border-[#E6E2D8] bg-[#FAF9F6] text-[#64625D] hover:border-[#CFC9BC]"
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 text-xs font-semibold">
-                      <PlatformBadgeIcon platform={p} className="w-3.5 h-3.5" />
-                      <span>{meta.name}</span>
-                    </div>
-                    <span className="text-[11px] font-mono opacity-80">
-                      {meta.width}×{meta.height}
+                    <span
+                      className={`flex h-4 w-4 items-center justify-center rounded-full ${
+                        active
+                          ? "bg-[#6D08DF] text-white"
+                          : "border border-[#CFC9BC] bg-white text-transparent"
+                      }`}
+                    >
+                      <CheckIcon className="w-2.5 h-2.5" />
                     </span>
-                    <span className="text-[10px] opacity-70 truncate w-full">
-                      {meta.aiModel.split("·")[0].trim()}
-                    </span>
+                    <span>{meta.aiModel.split("·")[0].trim()}</span>
                   </button>
                 );
               })}
             </div>
+            <p className="text-[11px] text-[#6E6B64]">
+              Each selected account gets an image sized to its native dimensions.
+            </p>
           </div>
 
-          <div className="space-y-2">
-            <label htmlFor="ai-tone" className="block text-xs font-medium text-zinc-300">
-              Creative Tone & Visual Palette
+          <div className="space-y-1.5">
+            <label
+              htmlFor="ai-tone"
+              className="block text-xs font-semibold text-[#141413]"
+            >
+              Tone
             </label>
             <select
               id="ai-tone"
               value={tone}
               onChange={(e) => setTone(e.target.value)}
-              className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3.5 py-2.5 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
+              className="w-full rounded-xl border border-[#DCD7CC] bg-white px-3.5 py-2.5 text-xs font-medium text-[#141413] focus:border-[#6D08DF] focus:outline-none"
             >
               {TONES.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -291,54 +353,68 @@ export function AiModePanel({
                 </option>
               ))}
             </select>
-            <div className="pt-1 flex justify-end">
-              <button
-                type="submit"
-                disabled={generating}
-                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50 transition"
-              >
-                <SparklesIcon className="w-4 h-4" />
-                {generating ? "Generating Images & Copy…" : "Generate AI Preview"}
-              </button>
-            </div>
           </div>
         </div>
 
         {error && (
-          <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+          <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800">
             {error}
           </div>
         )}
+
+        {/* Card Footer */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ECE9E0] pt-4">
+          <p className="text-xs text-[#6E6B64]">
+            You review every post before anything is published.
+          </p>
+
+          <button
+            type="submit"
+            disabled={generating}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#6D08DF] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#5B05BD] disabled:opacity-50 transition shadow-sm"
+          >
+            <span>
+              {generating
+                ? "Generating…"
+                : `Generate for ${selectedPlatforms.length} ${
+                    selectedPlatforms.length === 1 ? "account" : "accounts"
+                  } →`}
+            </span>
+          </button>
+        </div>
       </form>
 
       {/* Generated Campaign & Pre-Post Review */}
       {campaign && (
         <div className="space-y-5">
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+          <div className="rounded-2xl border border-[#E6E2D8] bg-white p-6 space-y-5 shadow-[0_1px_3px_rgba(20,20,19,0.04)]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-semibold text-zinc-100">
-                  Generated Post Paragraph & Multi-Model Assets
+                <h3 className="text-base font-bold text-[#141413]">
+                  Review &amp; customize generated posts
                 </h3>
-                <p className="text-xs text-zinc-400">
+                <p className="text-xs text-[#64625D]">
                   Provider:{" "}
-                  <span className="text-indigo-300 font-medium">{campaign.provider}</span> · Review and edit before posting, or discard if you don&apos;t like it.
+                  <span className="text-[#6D08DF] font-semibold">
+                    {campaign.provider}
+                  </span>{" "}
+                  · Edit captions or discard individual platforms before posting.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={handleDiscardAll}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
                 >
                   <TrashIcon className="w-3.5 h-3.5" />
-                  Discard Campaign
+                  Discard
                 </button>
                 <button
                   type="button"
                   onClick={() => handleGenerate()}
                   disabled={generating}
-                  className="rounded-xl border border-zinc-700 px-3.5 py-2 text-xs font-medium text-zinc-200 hover:bg-zinc-800"
+                  className="rounded-xl border border-[#DCD7CC] bg-white px-3.5 py-2 text-xs font-semibold text-[#141413] hover:bg-[#FAF9F6]"
                 >
                   Regenerate
                 </button>
@@ -346,10 +422,10 @@ export function AiModePanel({
                   type="button"
                   disabled={activeAssets.length === 0}
                   onClick={() => setShowFinalPreview(true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#6D08DF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#5B05BD] disabled:opacity-50"
                 >
                   <EyeIcon className="w-4 h-4" />
-                  Preview & One-Click Post ({activeAssets.length})
+                  Preview &amp; Post ({activeAssets.length})
                 </button>
               </div>
             </div>
@@ -357,16 +433,16 @@ export function AiModePanel({
             <div className="space-y-1.5">
               <label
                 htmlFor="master-paragraph"
-                className="block text-xs font-medium text-zinc-300"
+                className="block text-xs font-semibold text-[#141413]"
               >
-                Generated Post Paragraph (editable)
+                Master caption (editable)
               </label>
               <textarea
                 id="master-paragraph"
                 rows={3}
                 value={campaign.masterParagraph}
                 onChange={(e) => updateMasterParagraph(e.target.value)}
-                className="w-full rounded-xl border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm text-zinc-100 focus:border-indigo-500 focus:outline-none"
+                className="w-full rounded-xl border border-[#DCD7CC] bg-[#FAF9F6] px-4 py-3 text-sm text-[#141413] focus:border-[#6D08DF] focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -388,18 +464,20 @@ export function AiModePanel({
                     key={platform}
                     className={`rounded-2xl border p-4 flex flex-col gap-3 transition ${
                       asset.discarded
-                        ? "border-zinc-800/70 bg-zinc-950/40 opacity-50"
-                        : "border-zinc-800 bg-zinc-950/90"
+                        ? "border-[#E6E2D8] bg-[#FAF9F6] opacity-55"
+                        : "border-[#E6E2D8] bg-[#FAF9F6]"
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <PlatformBadgeIcon platform={platform} className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <PlatformMonogramBadge platform={platform} className="w-7 h-7" />
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-zinc-100">{meta.name}</div>
+                          <div className="text-xs font-bold text-[#141413]">
+                            {platform === "twitter" ? "X" : meta.name}
+                          </div>
                           <div
-                            className={`text-[11px] truncate ${
-                              account?.connected ? "text-emerald-400" : "text-amber-400"
+                            className={`text-[11px] truncate font-medium ${
+                              account?.connected ? "text-emerald-700" : "text-amber-700"
                             }`}
                           >
                             {handleLabel}
@@ -409,10 +487,10 @@ export function AiModePanel({
                       <button
                         type="button"
                         onClick={() => toggleAssetDiscard(platform)}
-                        className={`rounded-lg px-2.5 py-1 text-[11px] font-medium border ${
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold border bg-white ${
                           asset.discarded
-                            ? "border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/10"
-                            : "border-zinc-700 text-zinc-300 hover:border-rose-500/50 hover:text-rose-300"
+                            ? "border-emerald-300 text-emerald-700 hover:bg-emerald-50"
+                            : "border-[#DCD7CC] text-[#52504B] hover:border-rose-300 hover:text-rose-700"
                         }`}
                       >
                         {asset.discarded ? "Restore" : "Discard"}
@@ -420,15 +498,15 @@ export function AiModePanel({
                     </div>
 
                     <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
-                      <span className="rounded-md bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-indigo-300 font-medium">
+                      <span className="rounded-md bg-[#FAF7FF] border border-[#D8B4FE] px-2 py-0.5 text-[#5B05BD] font-medium">
                         {asset.modelUsed}
                       </span>
-                      <span className="rounded-md bg-zinc-800 px-2 py-0.5 font-mono text-zinc-300">
-                        {asset.width}×{asset.height} ({asset.aspectLabel})
+                      <span className="rounded-md bg-[#EAE7DF] px-2 py-0.5 font-mono text-[#52504B]">
+                        {asset.width}×{asset.height}
                       </span>
                     </div>
 
-                    <div className="overflow-hidden rounded-xl border border-zinc-800 bg-zinc-900 flex items-center justify-center max-h-60">
+                    <div className="overflow-hidden rounded-xl border border-[#E6E2D8] bg-white flex items-center justify-center max-h-60">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={asset.imageDataUrl}
@@ -439,8 +517,16 @@ export function AiModePanel({
 
                     <div className="space-y-1 flex-1 flex flex-col">
                       <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-zinc-400">Platform Caption</span>
-                        <span className={overLimit ? "text-rose-400 font-semibold" : "text-zinc-500"}>
+                        <span className="font-medium text-[#64625D]">
+                          Platform Caption
+                        </span>
+                        <span
+                          className={
+                            overLimit
+                              ? "text-rose-700 font-semibold"
+                              : "text-[#8E8A80]"
+                          }
+                        >
                           {charCount}/{meta.maxChars}
                         </span>
                       </div>
@@ -448,8 +534,10 @@ export function AiModePanel({
                         rows={4}
                         value={asset.caption}
                         disabled={asset.discarded}
-                        onChange={(e) => updatePlatformCaption(platform, e.target.value)}
-                        className="w-full flex-1 rounded-xl border border-zinc-800 bg-zinc-900/80 p-2.5 text-xs text-zinc-200 focus:border-indigo-500 focus:outline-none"
+                        onChange={(e) =>
+                          updatePlatformCaption(platform, e.target.value)
+                        }
+                        className="w-full flex-1 rounded-xl border border-[#DCD7CC] bg-white p-2.5 text-xs text-[#141413] focus:border-[#6D08DF] focus:outline-none"
                       />
                     </div>
                   </div>
@@ -460,44 +548,44 @@ export function AiModePanel({
         </div>
       )}
 
-      {/* Pre-Publish Preview & Discard Modal */}
+      {/* Pre-Publish Preview Modal */}
       {showFinalPreview && campaign && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-          <div className="w-full max-w-5xl rounded-2xl border border-zinc-800 bg-zinc-950 text-zinc-100 shadow-2xl overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 px-6 py-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 backdrop-blur-xs p-4">
+          <div className="w-full max-w-5xl rounded-2xl border border-[#E6E2D8] bg-white text-[#141413] shadow-2xl overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E2D8] px-6 py-4">
               <div>
-                <h3 className="text-lg font-semibold">Final Post Preview</h3>
-                <p className="text-xs text-zinc-400">
-                  Review how your post will appear on each selected account. You can discard this draft or confirm to post with one click.
+                <h3 className="text-lg font-bold">Final Post Preview</h3>
+                <p className="text-xs text-[#64625D]">
+                  Review how your post will appear on each selected account before publishing live.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setShowFinalPreview(false)}
-                className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="rounded-lg border border-[#DCD7CC] px-3 py-1.5 text-xs font-medium text-[#52504B] hover:bg-[#F5F3EE]"
               >
                 Back to Edit
               </button>
             </div>
 
-            <div className="max-h-[68vh] overflow-y-auto p-6 grid gap-4 md:grid-cols-3">
+            <div className="max-h-[68vh] overflow-y-auto p-6 grid gap-4 md:grid-cols-3 bg-[#FAF9F6]">
               {activeAssets.map((asset) => {
                 const meta = PLATFORM_CONFIG[asset.platform];
                 return (
                   <div
                     key={asset.platform}
-                    className="rounded-xl border border-zinc-800 bg-zinc-900/70 overflow-hidden flex flex-col"
+                    className="rounded-xl border border-[#E6E2D8] bg-white overflow-hidden flex flex-col"
                   >
-                    <div className="flex items-center justify-between border-b border-zinc-800 px-3.5 py-2.5">
-                      <div className="flex items-center gap-2 text-xs font-semibold">
-                        <PlatformBadgeIcon platform={asset.platform} className="w-4 h-4 text-indigo-400" />
-                        <span>{meta.name}</span>
+                    <div className="flex items-center justify-between border-b border-[#E6E2D8] px-3.5 py-2.5">
+                      <div className="flex items-center gap-2 text-xs font-bold text-[#141413]">
+                        <PlatformBadgeIcon platform={asset.platform} className="w-4 h-4 text-[#6D08DF]" />
+                        <span>{asset.platform === "twitter" ? "X" : meta.name}</span>
                       </div>
-                      <span className="text-[10px] font-mono text-zinc-400">
+                      <span className="text-[10px] font-mono text-[#64625D]">
                         {asset.width}×{asset.height}
                       </span>
                     </div>
-                    <div className="bg-zinc-950 flex items-center justify-center p-2 max-h-52">
+                    <div className="bg-[#F5F3EE] flex items-center justify-center p-2 max-h-52">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={asset.imageDataUrl}
@@ -505,7 +593,7 @@ export function AiModePanel({
                         className="max-h-48 w-auto rounded-lg object-contain"
                       />
                     </div>
-                    <div className="p-3.5 text-xs text-zinc-200 whitespace-pre-wrap leading-relaxed">
+                    <div className="p-3.5 text-xs text-[#141413] whitespace-pre-wrap leading-relaxed">
                       {asset.caption}
                     </div>
                   </div>
@@ -513,11 +601,11 @@ export function AiModePanel({
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800 bg-zinc-900/60 px-6 py-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#E6E2D8] bg-white px-6 py-4">
               <button
                 type="button"
                 onClick={handleDiscardAll}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/20"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100"
               >
                 <TrashIcon className="w-4 h-4" />
                 Discard Post
@@ -527,7 +615,7 @@ export function AiModePanel({
                 <button
                   type="button"
                   onClick={() => setShowFinalPreview(false)}
-                  className="rounded-xl border border-zinc-700 px-4 py-2 text-xs font-medium text-zinc-300 hover:bg-zinc-800"
+                  className="rounded-xl border border-[#DCD7CC] px-4 py-2 text-xs font-medium text-[#52504B] hover:bg-[#F5F3EE]"
                 >
                   Keep Editing
                 </button>
@@ -535,12 +623,14 @@ export function AiModePanel({
                   type="button"
                   disabled={publishing || activeAssets.length === 0}
                   onClick={handleConfirmPublish}
-                  className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#6D08DF] px-5 py-2.5 text-xs font-semibold text-white hover:bg-[#5B05BD] disabled:opacity-50"
                 >
                   <SendIcon className="w-4 h-4" />
                   {publishing
-                    ? "Publishing to Platforms…"
-                    : `Hit Post (${activeAssets.length} Platforms)`}
+                    ? "Publishing Live…"
+                    : `Publish to ${activeAssets.length} ${
+                        activeAssets.length === 1 ? "Account" : "Accounts"
+                      }`}
                 </button>
               </div>
             </div>

@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { PLATFORM_CONFIG, SocialPublishResult } from "@/lib/types";
-import { PlatformBadgeIcon } from "./PlatformIcons";
+import { PlatformMonogramBadge } from "./PlatformIcons";
 
 export function PublishResultsPanel({
   results,
@@ -16,20 +16,20 @@ export function PublishResultsPanel({
   if (results.length === 0) return null;
 
   return (
-    <section className="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-4">
+    <section className="rounded-2xl border border-[#E6E2D8] bg-white p-5 space-y-4 shadow-[0_1px_3px_rgba(20,20,19,0.04)]">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-zinc-100">
+          <h3 className="text-sm font-bold text-[#141413]">
             Live Publish Activity ({results.filter((r) => r.success).length}/{results.length} succeeded)
           </h3>
-          <p className="text-xs text-zinc-400">
+          <p className="text-xs text-[#64625D]">
             Each selected social platform executed a live POST request to its official API.
           </p>
         </div>
         <button
           type="button"
           onClick={onClear}
-          className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800"
+          className="rounded-lg border border-[#DCD7CC] bg-white px-3 py-1.5 text-xs font-medium text-[#52504B] hover:bg-[#F5F3EE]"
         >
           Clear Log
         </button>
@@ -44,49 +44,49 @@ export function PublishResultsPanel({
               key={`${res.platform}-${res.timestamp}-${idx}`}
               className={`rounded-xl border p-4 space-y-2.5 ${
                 res.success
-                  ? "border-emerald-500/30 bg-emerald-950/20"
-                  : "border-rose-500/30 bg-rose-950/20"
+                  ? "border-emerald-200 bg-emerald-50/40"
+                  : "border-rose-200 bg-rose-50/40"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                  <PlatformBadgeIcon platform={res.platform} className="w-4 h-4" />
-                  <span>{meta.name}</span>
+                <div className="flex items-center gap-2 text-xs font-bold text-[#141413]">
+                  <PlatformMonogramBadge platform={res.platform} className="w-6 h-6" />
+                  <span>{res.platform === "twitter" ? "X" : meta.name}</span>
                 </div>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                     res.success
-                      ? "bg-emerald-500/20 text-emerald-300"
-                      : "bg-rose-500/20 text-rose-300"
+                      ? "bg-emerald-100 text-emerald-800"
+                      : "bg-rose-100 text-rose-800"
                   }`}
                 >
                   HTTP {res.httpStatus} · {res.success ? "Published" : "Failed"}
                 </span>
               </div>
 
-              <div className="text-[11px] font-mono text-zinc-400 break-all">
+              <div className="text-[11px] font-mono text-[#64625D] break-all">
                 {res.endpoint}
               </div>
 
-              <div className="flex items-center justify-between text-xs text-zinc-300">
-                <span className="rounded bg-zinc-800/90 px-2 py-0.5 text-[11px] text-zinc-300">
+              <div className="flex items-center justify-between text-xs text-[#52504B]">
+                <span className="rounded bg-[#EAE7DF] px-2 py-0.5 text-[11px] font-medium text-[#52504B]">
                   Live Platform API
                 </span>
                 {res.postId && (
-                  <span className="font-mono text-[11px] text-zinc-400">
+                  <span className="font-mono text-[11px] text-[#64625D] truncate max-w-[120px]">
                     ID: {res.postId}
                   </span>
                 )}
               </div>
 
               {res.warning && (
-                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
+                <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
                   {res.warning}
                 </p>
               )}
 
               {res.error && (
-                <p className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-[11px] text-rose-200">
+                <p className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-800">
                   {res.error}
                 </p>
               )}
@@ -97,7 +97,7 @@ export function PublishResultsPanel({
                     href={res.permalink}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-xs font-medium text-indigo-400 hover:underline truncate max-w-[160px]"
+                    className="text-xs font-semibold text-[#6D08DF] hover:underline truncate max-w-[160px]"
                   >
                     View Live Post ↗
                   </a>
@@ -107,14 +107,14 @@ export function PublishResultsPanel({
                 <button
                   type="button"
                   onClick={() => setExpandedIndex(isExpanded ? null : idx)}
-                  className="text-[11px] font-medium text-zinc-400 hover:text-zinc-200"
+                  className="text-[11px] font-medium text-[#64625D] hover:text-[#141413]"
                 >
                   {isExpanded ? "Hide JSON" : "Inspect Payload"}
                 </button>
               </div>
 
               {isExpanded && (
-                <pre className="max-h-48 overflow-auto rounded-lg bg-zinc-950 p-2.5 text-[10px] text-zinc-300 border border-zinc-800">
+                <pre className="max-h-48 overflow-auto rounded-lg bg-[#FAF9F6] p-2.5 text-[10px] text-[#141413] border border-[#E6E2D8]">
                   {JSON.stringify(
                     {
                       requestPayload: res.requestPayload,

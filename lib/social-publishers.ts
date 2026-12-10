@@ -112,7 +112,7 @@ async function publishToInstagramLive(
   let resolvedMediaUrl = req.mediaUrl;
   if (resolvedMediaUrl.startsWith("data:")) {
     if (isPublicHttpsOrigin(publicOrigin) && publicOrigin) {
-      const saved = saveTempDataUri(resolvedMediaUrl);
+      const saved = await saveTempDataUri(resolvedMediaUrl);
       if (saved) {
         resolvedMediaUrl = `${publicOrigin}/api/media/${saved.id}`;
       }

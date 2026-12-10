@@ -11,25 +11,20 @@ import Link from "next/link";
 import {
   ApiCredentials,
   AuthSessionSummary,
-  PLATFORM_CONFIG,
   PlatformId,
   SocialPublishResult,
 } from "@/lib/types";
 import { AccountSettingsModal } from "./AccountSettingsModal";
 import { AiModePanel } from "./AiModePanel";
 import { ManualModePanel } from "./ManualModePanel";
-import {
-  PlatformBadgeIcon,
-  SettingsIcon,
-  SparklesIcon,
-  WandIcon,
-} from "./PlatformIcons";
+import { PlatformBadgeIcon, SettingsIcon } from "./PlatformIcons";
 import { PublishResultsPanel } from "./PublishResultsPanel";
 import { SocialLoginPane } from "./SocialLoginPane";
 
 type StudioMode = "ai" | "manual";
 
 interface ServerEnvStatus {
+  databaseConfigured?: boolean;
   ai: { openaiConfigured: boolean; geminiConfigured: boolean };
   platforms: {
     instagramConfigured: boolean;
@@ -149,6 +144,17 @@ export function SocialStudio() {
         if (!cancelled) setSessionLoading(false);
       });
 
+    fetch("/api/social/history", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { logs?: SocialPublishResult[] } | null) => {
+        if (!cancelled && data?.logs && data.logs.length > 0) {
+          setPublishResults(data.logs);
+        }
+      })
+      .catch(() => {
+        // Ignore history fetch failure
+      });
+
     return () => {
       cancelled = true;
     };
@@ -167,10 +173,19 @@ export function SocialStudio() {
     setPublishResults((prev) => [...batch, ...prev]);
   };
 
+  const handleClearPublishLogs = () => {
+    setPublishResults([]);
+    fetch("/api/social/history", { method: "DELETE" }).catch(() => {
+      // Ignore delete error
+    });
+  };
+
   const handleRequireLogin = () => {
     setLoginPaneOpen(true);
-    const el = document.getElementById("social-login-pane");
-    el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    setTimeout(() => {
+      const el = document.getElementById("social-login-pane");
+      el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }, 50);
   };
 
   const hasAiKeys = Boolean(
@@ -185,117 +200,59 @@ export function SocialStudio() {
   ).length;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans">
-      <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-zinc-950/85 backdrop-blur-md">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
+    <div className="min-h-screen flex flex-col bg-[#F5F3EE] text-[#141413] font-sans">
+      {/* Top Navbar matching Onepost */}
+      <header className="sticky top-0 z-30 border-b border-[#E6E2D8] bg-white">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#6D08DF] text-white shadow-sm">
+              <span className="h-2.5 w-2.5 rounded-full bg-white" />
+            </div>
+            <span className="text-base font-bold tracking-tight text-[#141413]">
+              Onepost
+            </span>
+          </Link>
+
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-950/50">
-              <SparklesIcon className="w-5 h-5" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold tracking-tight text-zinc-100">
-                OneClick Social Studio
-              </h1>
-              <p className="text-xs text-zinc-400">
-                Live multi-platform publishing to Instagram, Facebook &amp; X
-              </p>
-            </div>
-          </div>
-
-          {/* Mode Switcher */}
-          <div className="flex items-center rounded-xl border border-zinc-800 bg-zinc-900 p-1">
-            <button
-              type="button"
-              onClick={() => setMode("ai")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                mode === "ai"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              <SparklesIcon className="w-3.5 h-3.5" />
-              AI Mode
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode("manual")}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition ${
-                mode === "manual"
-                  ? "bg-indigo-600 text-white shadow-sm"
-                  : "text-zinc-400 hover:text-zinc-200"
-              }`}
-            >
-              <WandIcon className="w-3.5 h-3.5" />
-              Manual Mode
-            </button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {/* Live Account Status Pills */}
-            <div className="hidden md:flex items-center gap-1.5 rounded-xl border border-zinc-800 bg-zinc-900/80 px-2.5 py-1.5">
-              {PLATFORMS.map((p) => {
-                const acct = session?.accounts[p];
-                return (
-                  <button
-                    key={p}
-                    type="button"
-                    onClick={handleRequireLogin}
-                    title={
-                      acct?.connected
-                        ? `${PLATFORM_CONFIG[p].name}: ${acct.username ? `@${acct.username}` : acct.displayName}`
-                        : `Log in to ${PLATFORM_CONFIG[p].name}`
-                    }
-                    className="inline-flex items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-medium hover:bg-zinc-800 transition"
-                  >
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        acct?.connected ? "bg-emerald-400" : "bg-amber-400"
-                      }`}
-                    />
-                    <PlatformBadgeIcon platform={p} className="w-3 h-3 text-zinc-300" />
-                    <span className="text-zinc-300 max-w-[85px] truncate">
-                      {acct?.connected
-                        ? acct.username
-                          ? `@${acct.username}`
-                          : acct.displayName
-                        : "Log in"}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
             <button
               type="button"
               onClick={() => setLoginPaneOpen((v) => !v)}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-medium transition ${
-                loginPaneOpen
-                  ? "border-indigo-500/60 bg-indigo-500/15 text-indigo-200"
-                  : "border-zinc-800 bg-zinc-900 text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800"
-              }`}
+              className="inline-flex items-center gap-2.5 rounded-xl border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#52504B] hover:border-[#D5CFC2] hover:text-[#141413] transition"
             >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  connectedCount === 3
-                    ? "bg-emerald-400"
-                    : connectedCount > 0
-                      ? "bg-indigo-400"
-                      : "bg-amber-400"
-                }`}
-              />
+              <span className="flex items-center gap-1.5">
+                {PLATFORMS.map((p) => {
+                  const connected = Boolean(session?.accounts[p]?.connected);
+                  return (
+                    <span
+                      key={p}
+                      className={`inline-flex h-5 w-5 items-center justify-center rounded-md transition ${
+                        connected
+                          ? p === "instagram"
+                            ? "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white"
+                            : p === "facebook"
+                              ? "bg-[#1877F2] text-white"
+                              : "bg-[#141413] text-white"
+                          : "bg-[#EAE7DF] text-[#8E8A80]"
+                      }`}
+                    >
+                      <PlatformBadgeIcon platform={p} className="w-3 h-3" />
+                    </span>
+                  );
+                })}
+              </span>
               <span>
-                {loginPaneOpen ? "Hide Login Pane" : `Login Pane (${connectedCount}/3)`}
+                {connectedCount} {connectedCount === 1 ? "account" : "accounts"} connected
               </span>
             </button>
 
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs font-medium text-zinc-200 hover:border-zinc-700 hover:bg-zinc-800 transition"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E2D8] bg-[#FAF9F6] px-3 py-1.5 text-xs font-medium text-[#52504B] hover:border-[#D5CFC2] hover:text-[#141413] transition"
             >
               <span
-                className={`h-2 w-2 rounded-full ${
-                  hasAiKeys ? "bg-emerald-400" : "bg-zinc-500"
+                className={`h-1.5 w-1.5 rounded-full ${
+                  hasAiKeys ? "bg-emerald-500" : "bg-[#B8B3A8]"
                 }`}
               />
               <SettingsIcon className="w-3.5 h-3.5" />
@@ -305,10 +262,40 @@ export function SocialStudio() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-9 sm:px-6">
+        {/* Centered Mode Switcher */}
+        <div className="flex justify-center mb-8">
+          <div className="inline-flex items-center rounded-xl bg-[#EAE7DF] p-1">
+            <button
+              type="button"
+              onClick={() => setMode("ai")}
+              className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                mode === "ai"
+                  ? "bg-white text-[#141413] shadow-sm"
+                  : "text-[#64625D] hover:text-[#141413]"
+              }`}
+            >
+              AI mode
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("manual")}
+              className={`rounded-lg px-4 py-1.5 text-xs font-semibold transition ${
+                mode === "manual"
+                  ? "bg-white text-[#141413] shadow-sm"
+                  : "text-[#64625D] hover:text-[#141413]"
+              }`}
+            >
+              Manual mode
+            </button>
+          </div>
+        </div>
+
         <div
           className={`grid gap-8 ${
-            loginPaneOpen ? "lg:grid-cols-[1fr_360px] items-start" : ""
+            loginPaneOpen
+              ? "lg:grid-cols-[1fr_360px] items-start"
+              : "max-w-3xl mx-auto"
           }`}
         >
           <div className="space-y-8 min-w-0">
@@ -330,7 +317,7 @@ export function SocialStudio() {
 
             <PublishResultsPanel
               results={publishResults}
-              onClear={() => setPublishResults([])}
+              onClear={handleClearPublishLogs}
             />
           </div>
 
@@ -341,6 +328,7 @@ export function SocialStudio() {
               authNotice={authNotice}
               onRefreshSession={refreshSession}
               onDismissNotice={() => setAuthNotice(null)}
+              onClose={() => setLoginPaneOpen(false)}
             />
           )}
         </div>
@@ -354,10 +342,10 @@ export function SocialStudio() {
         serverStatus={serverStatus}
       />
 
-      <footer className="border-t border-zinc-900 py-5 text-center text-xs text-zinc-500">
+      <footer className="border-t border-[#E6E2D8] py-5 text-center text-xs text-[#6E6B64]">
         <Link
           href="/privacy-policy"
-          className="hover:text-zinc-300 underline underline-offset-4"
+          className="hover:text-[#141413] underline underline-offset-4"
         >
           Privacy Policy
         </Link>

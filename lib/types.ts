@@ -106,6 +106,7 @@ export interface ConnectedAccount {
 export interface OAuthAppConfig {
   metaAppId?: string;
   metaAppSecret?: string;
+  metaConfigId?: string;
   instagramAppId?: string;
   instagramAppSecret?: string;
   twitterClientId?: string;
@@ -133,6 +134,7 @@ export interface AuthSessionSummary {
   oauthAppSaved: {
     metaAppId: string;
     hasMetaAppSecret: boolean;
+    metaConfigId: string;
     instagramAppId: string;
     hasInstagramAppSecret: boolean;
     twitterClientId: string;

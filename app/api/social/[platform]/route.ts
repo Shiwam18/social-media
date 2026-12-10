@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getEffectiveOAuthApps,
+  getOrCreateSessionId,
   getStoredTokens,
   setStoredToken,
   StoredPlatformToken,
 } from "@/lib/auth-session";
 import { getRequestOrigin } from "@/lib/oauth-helpers";
+import { recordPublishLog } from "@/lib/publish-logs";
 import { publishToPlatform, ResolvedPlatformAuth } from "@/lib/social-publishers";
 import { PlatformId, SocialPublishRequest } from "@/lib/types";
 
@@ -115,6 +117,9 @@ export async function POST(
         publicOrigin: getRequestOrigin(request),
       }
     );
+
+    const sessionId = await getOrCreateSessionId();
+    await recordPublishLog(sessionId, result);
 
     return NextResponse.json(result, {
       status: result.success ? 200 : result.httpStatus,

@@ -105,3 +105,34 @@ export function EyeIcon({ className = "w-4 h-4" }: { className?: string }) {
     </svg>
   );
 }
+
+export function CheckIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <polyline points="20 6 9 17 4 12" />
+    </svg>
+  );
+}
+
+export function PlatformMonogramBadge({
+  platform,
+  className = "w-8 h-8",
+}: {
+  platform: PlatformId;
+  className?: string;
+}) {
+  const bgClass =
+    platform === "instagram"
+      ? "bg-gradient-to-tr from-[#F58529] via-[#DD2A7B] to-[#8134AF] text-white"
+      : platform === "facebook"
+        ? "bg-[#1877F2] text-white"
+        : "bg-[#141413] text-white";
+
+  return (
+    <span
+      className={`inline-flex items-center justify-center rounded-lg shadow-xs shrink-0 ${bgClass} ${className}`}
+    >
+      <PlatformBadgeIcon platform={platform} className="w-[55%] h-[55%]" />
+    </span>
+  );
+}
